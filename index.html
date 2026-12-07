@@ -343,7 +343,7 @@ function validarRegistro(reg, ej) {
 const FORM_LINK_FIJO = "";
 /* Envío directo: URL del flujo de Power Automate "Cuando se recibe una solicitud HTTP" (escribe en la tabla TablaApp del Excel). */
 const FLOW_URL_FIJO = "https://default650039fd712a4fe1b86386103c425c.17.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/c9b3fbbed061463689e4ac06c4858562/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Kml2PplsgQoUpNlv_XrwRVpWtJl99tcTUnfC0BvBHlI";
-const EJECUTIVOS = [["ANDRES CARNEIRO", "ATE_ACARNE"], ["ANDREW OLIVARES", "ATE_ANOLIV"], ["CAROLINA ORTIZ", "ATE_CEORTZ"], ["CYNDI CORTEZ", "ATE_CCORTE"], ["DANIELA CARTES", "ATE_DCARTE"], ["FRANCISCO ESTRELLA", "ATE_FESTRE"], ["HUMBERTO BLASQUEZ", "ATE_HBLASQ"], ["IGNACIA PULGAR", "ATE_IPULGA"], ["KURT HOCHFAERBER", "ATE_KHOCHF"], ["LUCIA ARAVENA", "ATE_LARAVE"], ["MARCELA VERDEJO", "ATE_MVERDE"], ["MARIA JESUS BAHAMONDES", "ATE_MARBAG"], ["MARITZA BALLESTEROS", "ATE_MBALLE"], ["NILO LATORRE", "ATE_NLATOR"], ["RODRIGO MEDEL", "ATE_RMEDEL"], ["SEBASTIAN SALINAS", "ATE_SSALIN"], ["YENNY ARBOLEDA", "ATE_YARBOL"]];
+const EJECUTIVOS = [["ANDRES CARNEIRO", "ATE_ACARNE"], ["ANDREW OLIVARES", "ATE_ANOLIV"], ["CAROLINA ORTIZ", "ATE_CEORTZ"], ["CYNDI CORTEZ", "ATE_CCORTE"], ["DANIELA CARTES", "ATE_DCARTE"], ["ESTEBAN ALIAGA", "ATE_EALIAG"], ["FRANCISCO ESTRELLA", "ATE_FESTRE"], ["HUMBERTO BLASQUEZ", "ATE_HBLASQ"], ["IGNACIA PULGAR", "ATE_IPULGA"], ["KURT HOCHFAERBER", "ATE_KHOCHF"], ["LUCIA ARAVENA", "ATE_LARAVE"], ["MARCELA VERDEJO", "ATE_MVERDE"], ["MARIA JESUS BAHAMONDES", "ATE_MARBAG"], ["MARITZA BALLESTEROS", "ATE_MBALLE"], ["NILO LATORRE", "ATE_NLATOR"], ["RODRIGO MEDEL", "ATE_RMEDEL"], ["SEBASTIAN SALINAS", "ATE_SSALIN"], ["SEBASTIAN SANCHEZ", "ATE_SSANCH"], ["YENNY ARBOLEDA", "ATE_YARBOL"]];
 const CAMPOS = ["ejecutivo", "fecha", "letra", "rut", "celular", "POS", "HOME", "DEVICE", "obs"];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -424,7 +424,7 @@ function drawHome(){
 }
 async function cambiarEj(){ if(await dialog(`<h3>¿Cambiar de ejecutivo?</h3><p>Este teléfono quedará con otro nombre.</p>`, [{t:"Cancelar", v:false}, {t:"Cambiar", v:true, pri:true}])){ F.me = null; LS.set("eva_me", null); drawPick(); } }
 function drawPick(){
-  const nuevos = ["ATE_NLATOR","ATE_CCORTE","ATE_MBALLE"];
+  const nuevos = ["ATE_NLATOR","ATE_CCORTE","ATE_MBALLE","ATE_EALIAG","ATE_SSANCH"];
   $("#root").innerHTML = `<div class="pick"><div class="hd"><img src="${LOGO}" width="38" height="38" style="border-radius:50%" alt=""><h2>¿Quién está atendiendo?</h2><p>Elige tu nombre una sola vez. Este teléfono lo recordará.</p></div>
     <div class="list"><input id="q" placeholder="Busca tu nombre" autocomplete="off">${EJECUTIVOS.map(([n, u]) => `<button class="p ${nuevos.includes(u) ? "new" : ""}" data-u="${esc(u)}"><i>${esc(ini(n))}</i><div><b>${esc(title(n))}</b><span>${esc(u.toLowerCase())}${nuevos.includes(u) ? " · nuevo" : ""}</span></div></button>`).join("")}</div></div>`;
   $("#q").oninput = ev => { const q = ev.target.value.toUpperCase(); $$(".pick .p").forEach(b => b.classList.toggle("hide", !b.textContent.toUpperCase().includes(q))); };
