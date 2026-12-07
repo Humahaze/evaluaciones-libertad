@@ -375,7 +375,8 @@ async function vaciarCola(){
   const url = flowUrl(); if(!url || enviando) return cola().length; enviando = true;
   try{ for(const p of cola()){
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-      try{ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(p), signal:ctl.signal}); clearTimeout(t); if(!r.ok) break; }
+      // envío "simple" (texto, sin consulta previa del navegador): llega siempre a Power Automate; el flujo lo lee con "Analizar JSON"
+      try{ await fetch(url, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body:JSON.stringify(p), signal:ctl.signal}); clearTimeout(t); }
       catch(e){ clearTimeout(t); break; }
       LS.set("eva_cola", cola().filter(x => x.id !== p.id)); } }
   finally{ enviando = false; }
