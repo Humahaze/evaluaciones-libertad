@@ -174,6 +174,7 @@ a.save{text-decoration:none;align-items:center}
 .pend button{background:#7A5A00;color:#fff;border-radius:9px;padding:8px 12px;font:700 13px var(--fd);min-height:36px}
 .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;display:inline-block;animation:sp .8s linear infinite;margin-right:4px}
 @keyframes sp{to{transform:rotate(360deg)}}
+.foot2{text-align:center;margin:18px 12px 0}.foot2 button{color:var(--mut);font-size:12.5px;text-decoration:underline;min-height:36px}
 .streak{font-size:14px;color:var(--ink2);margin:12px 4px 2px}.streak b{color:var(--ink)}
 
 </style>
@@ -343,7 +344,7 @@ function validarRegistro(reg, ej) {
 const FORM_LINK_FIJO = "";
 /* Envío directo: URL del flujo de Power Automate "Cuando se recibe una solicitud HTTP" (escribe en la tabla TablaApp del Excel). */
 const FLOW_URL_FIJO = "https://default650039fd712a4fe1b86386103c425c.17.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/08/workflows/c9b3fbbed061463689e4ac06c4858562/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Kml2PplsgQoUpNlv_XrwRVpWtJl99tcTUnfC0BvBHlI";
-const EJECUTIVOS = [["ANDRES CARNEIRO", "ATE_ACARNE"], ["ANDREW OLIVARES", "ATE_ANOLIV"], ["CAROLINA ORTIZ", "ATE_CEORTZ"], ["CYNDI CORTEZ", "ATE_CCORTE"], ["DANIELA CARTES", "ATE_DCARTE"], ["ESTEBAN ALIAGA", "ATE_EALIAG"], ["FRANCISCO ESTRELLA", "ATE_FESTRE"], ["HUMBERTO BLASQUEZ", "ATE_HBLASQ"], ["IGNACIA PULGAR", "ATE_IPULGA"], ["KURT HOCHFAERBER", "ATE_KHOCHF"], ["LUCIA ARAVENA", "ATE_LARAVE"], ["MARCELA VERDEJO", "ATE_MVERDE"], ["MARIA JESUS BAHAMONDES", "ATE_MARBAG"], ["MARITZA BALLESTEROS", "ATE_MBALLE"], ["NILO LATORRE", "ATE_NLATOR"], ["RODRIGO MEDEL", "ATE_RMEDEL"], ["SEBASTIAN SALINAS", "ATE_SSALIN"], ["SEBASTIAN SANCHEZ", "ATE_SSANCH"], ["YENNY ARBOLEDA", "ATE_YARBOL"]];
+const EJECUTIVOS = [["ANDRES CARNEIRO", "ATE_ACARNE"], ["ANDREW OLIVARES", "ATE_ANOLIV"], ["BARBARA PRADENAS", "ATE_BPRADE"], ["CAROLINA ORTIZ", "ATE_CEORTZ"], ["CYNDI CORTEZ", "ATE_CCORTE"], ["DANIELA CARTES", "ATE_DCARTE"], ["ESTEBAN ALIAGA", "ATE_EALIAG"], ["FRANCISCO ESTRELLA", "ATE_FESTRE"], ["HUMBERTO BLASQUEZ", "ATE_HBLASQ"], ["IGNACIA PULGAR", "ATE_IPULGA"], ["KURT HOCHFAERBER", "ATE_KHOCHF"], ["LUCIA ARAVENA", "ATE_LARAVE"], ["MARCELA VERDEJO", "ATE_MVERDE"], ["MARIA JESUS BAHAMONDES", "ATE_MARBAG"], ["MARITZA BALLESTEROS", "ATE_MBALLE"], ["NILO LATORRE", "ATE_NLATOR"], ["RODRIGO MEDEL", "ATE_RMEDEL"], ["SEBASTIAN SALINAS", "ATE_SSALIN"], ["SEBASTIAN SANCHEZ", "ATE_SSANCH"], ["YENNY ARBOLEDA", "ATE_YARBOL"]];
 const CAMPOS = ["ejecutivo", "fecha", "letra", "rut", "celular", "POS", "HOME", "DEVICE", "obs"];
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -370,19 +371,26 @@ function flowUrl(){
   const h = location.hash.match(/^#conectar=(.+)$/); if(h){ try{ const u = decodeURIComponent(h[1]); if(/^https:\/\//.test(u) && !/forms\./.test(u)) LS.set("eva_flow", u); }catch(e){} history.replaceState(null, "", location.pathname + location.search); }
   return LS.get("eva_flow", "") || (FLOW_URL_FIJO.startsWith("https://") ? FLOW_URL_FIJO : ""); }
 const cola = () => LS.get("eva_cola", []);
+const hoyMenos = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 let enviando = false;
 async function vaciarCola(){
   const url = flowUrl(); if(!url || enviando) return cola().length; enviando = true;
   try{ for(const p of cola()){
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-      // envío "simple" (texto, sin consulta previa del navegador): llega siempre a Power Automate; el flujo lo lee con "Analizar JSON"
-      try{ await fetch(url, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body:JSON.stringify(p), signal:ctl.signal}); clearTimeout(t); }
-      catch(e){ clearTimeout(t); break; }
-      LS.set("eva_cola", cola().filter(x => x.id !== p.id)); } }
+      // envío "simple" (texto, sin consulta previa del navegador); el flujo lo lee con "Analizar JSON" y responde 200.
+      // Solo se da por guardado si el flujo confirma: si está apagado o falla, queda en cola y se reintenta.
+      try{ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body:JSON.stringify(p), signal:ctl.signal}); clearTimeout(t); if(!r.ok){ F.fallo = "planilla"; break; } }
+      catch(e){ clearTimeout(t); F.fallo = navigator.onLine ? "planilla" : "red"; break; }
+      F.fallo = ""; LS.set("eva_cola", cola().filter(x => x.id !== p.id));
+      const env = LS.get("eva_env", []).filter(x => x.fecha >= hoyMenos(3)); env.push(p); LS.set("eva_env", env.slice(-400)); } }
   finally{ enviando = false; }
   const n = cola().length; const b = document.getElementById("pend"); if(b) b.outerHTML = pendHtml(); bindPend(); return n; }
-const pendHtml = () => { const n = cola().length; return n ? `<div class="pend" id="pend">${n === 1 ? "1 evaluación espera conexión" : n + " evaluaciones esperan conexión"} <button id="reint">Enviar ahora</button></div>` : `<span id="pend"></span>`; };
-function bindPend(){ const b = document.getElementById("reint"); if(b) b.onclick = async () => { b.textContent = "Enviando…"; const n = await vaciarCola(); toast(n ? "Sigue sin conexión. Se reintentará solo." : "Listo, todo enviado."); }; }
+const pendHtml = () => { const n = cola().length; return n ? `<div class="pend" id="pend">${n === 1 ? "1 evaluación" : n + " evaluaciones"} sin guardar en la planilla${F.fallo === "planilla" ? " (la planilla no respondió: avisa a tu líder)" : ""} <button id="reint">Enviar ahora</button></div>` : `<span id="pend"></span>`; };
+function bindPend(){ const b = document.getElementById("reint"); if(b) b.onclick = async () => { b.textContent = "Enviando…"; const n = await vaciarCola(); toast(n ? "Todavía no se pudo guardar. Se reintentará solo." : "Listo, todo guardado."); };
+  const r = document.getElementById("reenv"); if(r) r.onclick = async () => { const hoy = hoyIso(), mios = LS.get("eva_env", []).filter(x => x.user === F.me.user && x.fecha === hoy);
+    if(!mios.length){ toast("No hay registros de hoy en este teléfono."); return; }
+    if(!await dialog(`<h3>Reenviar registros de hoy</h3><p>Se volverán a mandar ${mios.length} registros de este teléfono a la planilla. Hazlo solo si tu líder te lo pide.</p>`, [{t:"Cancelar", v:false}, {t:"Reenviar", v:true, pri:true}])) return;
+    const ids = new Set(cola().map(x => x.id)); LS.set("eva_cola", cola().concat(mios.filter(x => !ids.has(x.id)))); const n = await vaciarCola(); toast(n ? "Algunos no se pudieron guardar. Se reintentará solo." : "Listo, reenviados."); drawHome(); }; }
 window.addEventListener("online", vaciarCola);
 function mapaForm(link){
   try{ const u = new URL(link), ps = [...u.searchParams.entries()].filter(([k]) => /^r[0-9a-f]/i.test(k));
@@ -417,14 +425,15 @@ function drawHome(){
       <div class="today" id="today"></div></div>
     <div class="sheet cta"><button class="go" id="nueva"><span class="plus">+</span><span><b>Nueva evaluación</b><i>Letra, RUT, productos y venta</i></span></button>
       ${m.clientes ? `<p class="streak">${m.ventas ? `Llevas <b>${m.ventas} ${m.ventas === 1 ? "venta" : "ventas"}</b> hoy. Sigue así.` : `Llevas <b>${m.clientes} ${m.clientes === 1 ? "cliente evaluado" : "clientes evaluados"}</b> hoy.`}</p>` : `<p class="streak">Todavía no registras clientes hoy. ¡Parte con el primero!</p>`}</div>
-    ${pendHtml()}<div class="mine" id="mine"></div></div>`;
+    ${pendHtml()}<div class="mine" id="mine"></div>
+    <p class="foot2"><button id="reenv">¿Problemas con la planilla? Reenviar mis registros de hoy</button></p></div>`;
   drawToday(); drawMine(); bindPend();
   $("#nueva").onclick = () => { F.reg = nuevo(); drawForm(); window.scrollTo(0, 0); };
   $("#who").onclick = cambiarEj;
 }
 async function cambiarEj(){ if(await dialog(`<h3>¿Cambiar de ejecutivo?</h3><p>Este teléfono quedará con otro nombre.</p>`, [{t:"Cancelar", v:false}, {t:"Cambiar", v:true, pri:true}])){ F.me = null; LS.set("eva_me", null); drawPick(); } }
 function drawPick(){
-  const nuevos = ["ATE_NLATOR","ATE_CCORTE","ATE_MBALLE","ATE_EALIAG","ATE_SSANCH"];
+  const nuevos = ["ATE_NLATOR","ATE_CCORTE","ATE_MBALLE","ATE_EALIAG","ATE_SSANCH","ATE_BPRADE"];
   $("#root").innerHTML = `<div class="pick"><div class="hd"><img src="${LOGO}" width="38" height="38" style="border-radius:50%" alt=""><h2>¿Quién está atendiendo?</h2><p>Elige tu nombre una sola vez. Este teléfono lo recordará.</p></div>
     <div class="list"><input id="q" placeholder="Busca tu nombre" autocomplete="off">${EJECUTIVOS.map(([n, u]) => `<button class="p ${nuevos.includes(u) ? "new" : ""}" data-u="${esc(u)}"><i>${esc(ini(n))}</i><div><b>${esc(title(n))}</b><span>${esc(u.toLowerCase())}${nuevos.includes(u) ? " · nuevo" : ""}</span></div></button>`).join("")}</div></div>`;
   $("#q").oninput = ev => { const q = ev.target.value.toUpperCase(); $$(".pick .p").forEach(b => b.classList.toggle("hide", !b.textContent.toUpperCase().includes(q))); };
@@ -549,7 +558,7 @@ function drawDone(n, venta, enCola){
   const m = mias(), d = document.createElement("div");
   d.className = "done" + (venta ? " win" : "");
   d.innerHTML = `<div class="ring"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h2>${venta ? "¡Venta registrada!" : "¡Gracias por tu evaluación!"}</h2><p>${enCola ? "No hay señal: quedó guardada en el teléfono y se enviará sola apenas vuelva la conexión." : n > 1 ? `Quedaron ${n} evaluaciones de este cliente en la planilla.` : "Quedó guardada en la planilla de la sucursal."}</p>
+    <h2>${venta ? "¡Venta registrada!" : "¡Gracias por tu evaluación!"}</h2><p>${enCola ? (F.fallo === "planilla" ? "Quedó guardada en el teléfono: la planilla no respondió. Se reintentará sola; si sigue igual, avisa a tu líder." : "No hay señal: quedó guardada en el teléfono y se enviará sola apenas vuelva la conexión.") : n > 1 ? `Quedaron ${n} evaluaciones de este cliente en la planilla.` : "Quedó guardada en la planilla de la sucursal."}</p>
     <div class="big"><div><b class="num">${m.clientes}</b><span>clientes</span></div><div><b class="num">${m.eva}</b><span>evaluaciones</span></div><div><b class="num">${m.ventas}</b><span>ventas</span></div></div>
     <button class="again" id="again">Agregar otra evaluación</button><button class="again ghost" id="inicio">Inicio</button>
     ${F.lastUrl ? `<a class="undo small" id="noenv" href="${esc(F.lastUrl)}" target="_blank" rel="noopener">¿No alcanzó a enviarse? Ábrelo otra vez</a>` : ""}`;
